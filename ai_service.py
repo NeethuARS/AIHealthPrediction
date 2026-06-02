@@ -1,30 +1,31 @@
 import os
-import google.generativeai as genai
-from dotenv import load_dotenv
+import streamlit as st
+from google import genai
 
-load_dotenv()
+def get_api_key():
+    try:
+        return st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        return os.getenv("GEMINI_API_KEY")
 
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-
-model = genai.GenerativeModel("gemini-2.5-flash")
-
+client = genai.Client(api_key=get_api_key())
 
 def get_health_remark(glucose, haemoglobin, cholesterol):
-
     prompt = f"""
-You are a healthcare assistant.
+You are generating a very short health remark for a student project.
 
-Glucose: {glucose}
-Haemoglobin: {haemoglobin}
-Cholesterol: {cholesterol}
+Blood test values:
+- Glucose: {glucose}
+- Haemoglobin: {haemoglobin}
+- Cholesterol: {cholesterol}
 
-Give a short health risk remark.
-
-Maximum 2 sentences.
+Write 1 to 2 short sentences only.
 Do not provide a diagnosis.
-Keep it professional.
+Do not mention that you are an AI.
+Keep it safe, simple, and professional.
 """
-
-    response = model.generate_content(prompt)
-
-    return response.text.strip()
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+    )
+    return (response.text or "").strip() or "No remark returned from Gemini."
