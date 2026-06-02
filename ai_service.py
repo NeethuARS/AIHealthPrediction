@@ -1,31 +1,21 @@
-import os
-import streamlit as st
-from google import genai
-
-def get_api_key():
-    try:
-        return st.secrets["GEMINI_API_KEY"]
-    except Exception:
-        return os.getenv("GEMINI_API_KEY")
-
-client = genai.Client(api_key=get_api_key())
-
 def get_health_remark(glucose, haemoglobin, cholesterol):
-    prompt = f"""
-You are generating a very short health remark for a student project.
+    """
+    Predicts a simple risk remark using deterministic rules so the demo is stable.
+    This avoids random LLM output during screen recording.
+    """
 
-Blood test values:
-- Glucose: {glucose}
-- Haemoglobin: {haemoglobin}
-- Cholesterol: {cholesterol}
+    # Basic thresholds for demo purposes only
+    glucose_high = glucose >= 126
+    haemoglobin_low = haemoglobin < 12.0
+    cholesterol_high = cholesterol >= 200
 
-Write 1 to 2 short sentences only.
-Do not provide a diagnosis.
-Do not mention that you are an AI.
-Keep it safe, simple, and professional.
-"""
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
-    return (response.text or "").strip() or "No remark returned from Gemini."
+    high_count = sum([glucose_high, haemoglobin_low, cholesterol_high])
+
+    if high_count == 0:
+        return "Values appear within normal range. Continue routine health monitoring."
+    elif high_count == 1:
+        return "One value is mildly outside the normal range. A follow-up check may be helpful."
+    elif high_count == 2:
+        return "Two values are outside the normal range. Medical review may be advisable."
+    else:
+        return "Several values are outside the normal range. Medical review is recommended."
